@@ -1,0 +1,42 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Torp Controller",
+        "description": "Configure the Torp controller. {hint}",
+        "data": {
+          "address": "Bluetooth address",
+          "name": "Name",
+          "pin": "Bluetooth PIN"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "This Torp controller is already configured"
+    }
+  },
+  "entity": {
+    "sensor": {
+      "battery_soc": { "name": "Battery state of charge" },
+      "battery_soh": { "name": "Battery state of health" },
+      "battery_voltage": { "name": "Battery voltage" },
+      "charge_voltage": { "name": "Charge voltage" },
+      "battery_current": { "name": "Battery current" },
+      "watt_hours": { "name": "Watt hours" },
+      "cell_count": { "name": "Cell count" },
+      "min_cell_voltage": { "name": "Minimum cell voltage" },
+      "max_cell_voltage": { "name": "Maximum cell voltage" },
+      "bms_temperature": { "name": "BMS temperature" },
+      "max_cell_temperature": { "name": "Maximum cell temperature" },
+      "controller_temperature": { "name": "Controller temperature" },
+      "motor_temperature": { "name": "Motor temperature" },
+      "input_voltage": { "name": "Controller input voltage" },
+      "input_current": { "name": "Controller input current" },
+      "rpm": { "name": "Motor RPM" },
+      "fault_code": { "name": "Controller fault code" },
+      "rssi": { "name": "RSSI" },
+      "warning": { "name": "Warning" },
+      "error": { "name": "Error" }
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "domain": "torp_controller",
+  "name": "Torp Controller",
+  "after_dependencies": ["bluetooth"],
+  "bluetooth": [
+    {
+      "service_uuid": "ebd40001-0082-4944-9afd-24162b54118c"
+    }
+  ],
+  "codeowners": [],
+  "config_flow": true,
+  "documentation": "https://github.com/hmsta/ha-torp",
+  "iot_class": "local_polling",
+  "requirements": ["bleak-retry-connector>=3.5.0"],
+  "version": "0.1.0"
+}

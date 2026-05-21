@@ -1,0 +1,17 @@
+"""Constants for the Torp Controller integration."""
+
+DOMAIN = "torp_controller"
+
+CONF_ADDRESS = "address"
+CONF_PIN = "pin"
+
+DEFAULT_NAME = "Torp Controller"
+
+TORP_SERVICE = "ebd40001-0082-4944-9afd-24162b54118c"
+TORP_TX = "ebd40002-0082-4944-9afd-24162b54118c"
+TORP_RX = "ebd40003-0082-4944-9afd-24162b54118c"
+
+COMM_GET_VALUES = 4
+COMM_BMS_GET_VALUES = 96
+COMM_EXT_NRF_PASSWORD = 159
+NRF_PASSWORD_ENTER = 0
