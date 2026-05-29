@@ -18,6 +18,8 @@ from homeassistant.components import bluetooth
 from homeassistant.core import HomeAssistant
 
 from .const import (
+    BMS_STARTUP_RETRY_INTERVAL,
+    BMS_STARTUP_RETRY_TIMEOUT,
     COMM_BMS_GET_VALUES,
     COMM_EXT_NRF_PASSWORD,
     COMM_GET_VALUES,
@@ -28,6 +30,16 @@ from .const import (
 )
 
 _LOGGER = logging.getLogger(__name__)
+
+
+def first_plausible_bms_payload(payloads: list[bytes]) -> TorpBmsValues | None:
+    """Return the first plausible BMS payload from received packets."""
+    for payload in payloads:
+        if payload and payload[0] == COMM_BMS_GET_VALUES:
+            bms_values = decode_bms_values(payload)
+            if is_bms_values_plausible(bms_values):
+                return bms_values
+    return None
 
 
 @dataclass(slots=True)
@@ -104,6 +116,21 @@ class TorpBmsValues:
         if self.temp_max_cell is not None:
             candidates.append(self.temp_max_cell)
         return max(candidates) if candidates else None
+
+
+def is_bms_values_plausible(values: TorpBmsValues) -> bool:
+    """Return whether decoded BMS values look usable."""
+    if values.cell_count is None or values.cell_count <= 0:
+        return False
+    if values.cell_voltages and len(values.cell_voltages) != values.cell_count:
+        return False
+    if values.soc is not None and not 0 <= values.soc <= 100:
+        return False
+    if values.soh is not None and not 0 <= values.soh <= 100:
+        return False
+    if values.cell_voltages and not all(1.5 <= voltage <= 5.0 for voltage in values.cell_voltages):
+        return False
+    return True
 
 
 class TorpProtocolError(Exception):
@@ -422,9 +449,18 @@ class TorpBleClient:
                     controller_values = decode_controller_values(payload)
                     break
 
-            for payload in payloads:
-                if payload and payload[0] == COMM_BMS_GET_VALUES:
-                    bms_values = decode_bms_values(payload)
+            if bms_values := first_plausible_bms_payload(payloads):
+                bms_values.controller = controller_values
+                bms_values.last_sync = datetime.now(UTC)
+                bms_values.rssi = rssi
+                return bms_values
+
+            retry_deadline = time.monotonic() + BMS_STARTUP_RETRY_TIMEOUT
+            while time.monotonic() < retry_deadline:
+                await asyncio.sleep(BMS_STARTUP_RETRY_INTERVAL)
+                await client.write_gatt_char(TORP_TX, frame(bytes([COMM_BMS_GET_VALUES])), response=False)
+                await asyncio.sleep(0.2)
+                if bms_values := first_plausible_bms_payload(payloads):
                     bms_values.controller = controller_values
                     bms_values.last_sync = datetime.now(UTC)
                     bms_values.rssi = rssi
@@ -433,12 +469,14 @@ class TorpBleClient:
             # Ask for controller values as a harmless second ping to wake noisy firmware.
             await client.write_gatt_char(TORP_TX, frame(bytes([COMM_GET_VALUES])), response=False)
             await asyncio.sleep(1.0)
-            for payload in payloads:
-                if payload and payload[0] == COMM_BMS_GET_VALUES:
-                    return decode_bms_values(payload)
+            if bms_values := first_plausible_bms_payload(payloads):
+                bms_values.controller = controller_values
+                bms_values.last_sync = datetime.now(UTC)
+                bms_values.rssi = rssi
+                return bms_values
 
             raise TorpProtocolError(
-                "No BMS response from Torp controller; phone app may still be connected"
+                "No plausible BMS response from Torp controller; BMS may still be waking"
             )
         finally:
             try:

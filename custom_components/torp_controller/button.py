@@ -45,7 +45,7 @@ class TorpRefreshButton(CoordinatorEntity[TorpDataUpdateCoordinator], ButtonEnti
 
     async def async_press(self) -> None:
         """Handle button press."""
-        await self.coordinator.async_request_refresh()
+        await self.coordinator.async_force_refresh()
 
     @property
     def available(self) -> bool:
